@@ -1,6 +1,6 @@
 package request
 
-import "go-clean-api/internal/application/dto"
+import "saas-go/internal/application/dto"
 
 type TaskBody struct {
 	Title     string `json:"title" binding:"required"`

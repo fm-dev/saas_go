@@ -6,8 +6,8 @@ import (
 	"os/signal"
 	"syscall"
 
-	"go-clean-api/internal/bootstrap"
-	"go-clean-api/internal/infrastructure/logger"
+	"saas-go/internal/bootstrap"
+	"saas-go/internal/infrastructure/logger"
 )
 
 func main() {

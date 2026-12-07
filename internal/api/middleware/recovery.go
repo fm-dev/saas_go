@@ -4,7 +4,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	"go-clean-api/internal/api/response"
+	"saas-go/internal/api/response"
 
 	"github.com/gin-gonic/gin"
 )

@@ -5,10 +5,10 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"go-clean-api/internal/application/dto"
-	"go-clean-api/internal/application/ports"
-	"go-clean-api/internal/domain/entity"
-	domainerrors "go-clean-api/internal/domain/errors"
+	"saas-go/internal/application/dto"
+	"saas-go/internal/application/ports"
+	"saas-go/internal/domain/entity"
+	domainerrors "saas-go/internal/domain/errors"
 )
 
 type Task struct {

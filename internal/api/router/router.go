@@ -7,9 +7,9 @@ import (
 	"net/http"
 	"time"
 
-	"go-clean-api/internal/api/handler"
-	"go-clean-api/internal/api/middleware"
-	"go-clean-api/internal/api/response"
+	"saas-go/internal/api/handler"
+	"saas-go/internal/api/middleware"
+	"saas-go/internal/api/response"
 
 	"github.com/gin-gonic/gin"
 )

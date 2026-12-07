@@ -1,7 +1,7 @@
 package response
 
 import (
-	"go-clean-api/internal/domain/entity"
+	"saas-go/internal/domain/entity"
 
 	"github.com/gin-gonic/gin"
 )

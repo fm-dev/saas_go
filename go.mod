@@ -1,4 +1,4 @@
-module go-clean-api
+module saas-go
 
 go 1.25.0
 

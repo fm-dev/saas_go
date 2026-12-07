@@ -7,7 +7,7 @@ import (
 	"net"
 	"time"
 
-	"go-clean-api/internal/infrastructure/config"
+	"saas-go/internal/infrastructure/config"
 
 	"github.com/go-sql-driver/mysql"
 )

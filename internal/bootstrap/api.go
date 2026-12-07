@@ -7,12 +7,12 @@ import (
 	"net/http"
 	"time"
 
-	"go-clean-api/internal/api/handler"
-	"go-clean-api/internal/api/router"
-	"go-clean-api/internal/application/service"
-	"go-clean-api/internal/infrastructure/config"
-	"go-clean-api/internal/persistence/database"
-	"go-clean-api/internal/persistence/repository"
+	"saas-go/internal/api/handler"
+	"saas-go/internal/api/router"
+	"saas-go/internal/application/service"
+	"saas-go/internal/infrastructure/config"
+	"saas-go/internal/persistence/database"
+	"saas-go/internal/persistence/repository"
 
 	"github.com/gin-gonic/gin"
 )

@@ -1,23 +1,23 @@
-# Go Clean API
+# SaaS Go
 
 Boilerplate REST API dengan Go, Gin, MySQL, dan contoh CRUD untuk task. Handler meneruskan request ke service. Service bergantung pada interface di `application/ports`, dan repository MySQL mengimplementasikan interface tersebut. Wiring aplikasi ada di `internal/bootstrap`.
 
 ## Jalankan secara lokal
 
-Butuh Go 1.25 atau lebih baru, MySQL 8+, dan klien `mysql`. Jalankan perintah dari folder `go-clean-api`.
+Butuh Go 1.25 atau lebih baru, MySQL 8+, dan klien `mysql`. Jalankan perintah dari root proyek.
 
 1. Buat database dan akun lokal lewat klien MySQL sebagai administrator. Sesuaikan kredensial jika memakai akun sendiri.
 
    ```sql
-   CREATE DATABASE go_clean_api CHARACTER SET utf8mb4;
-   CREATE USER 'go_api'@'127.0.0.1' IDENTIFIED BY 'go_api_local';
-   GRANT SELECT, INSERT, UPDATE, DELETE ON go_clean_api.* TO 'go_api'@'127.0.0.1';
+   CREATE DATABASE saas_go CHARACTER SET utf8mb4;
+   CREATE USER 'saas_go'@'127.0.0.1' IDENTIFIED BY 'saas_go_local';
+   GRANT SELECT, INSERT, UPDATE, DELETE ON saas_go.* TO 'saas_go'@'127.0.0.1';
    ```
 
 2. Terapkan migrasi sebagai administrator MySQL. Jalankan file `down.sql` hanya jika ingin menghapus tabel beserta datanya.
 
    ```sh
-   mysql -u root -p go_clean_api --execute="SOURCE migrations/000001_create_tasks.up.sql"
+   mysql -u root -p saas_go --execute="SOURCE migrations/000001_create_tasks.up.sql"
    ```
 
 3. Sesuaikan `.env` dengan koneksi MySQL lokal. Jika file belum ada, salin `.env.example` ke `.env`. Environment variable sistem mengesampingkan nilai di file.

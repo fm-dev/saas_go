@@ -6,10 +6,10 @@ import (
 	"log/slog"
 	"net/http"
 
-	"go-clean-api/internal/api/request"
-	"go-clean-api/internal/api/response"
-	"go-clean-api/internal/application/service"
-	domainerrors "go-clean-api/internal/domain/errors"
+	"saas-go/internal/api/request"
+	"saas-go/internal/api/response"
+	"saas-go/internal/application/service"
+	domainerrors "saas-go/internal/domain/errors"
 
 	"github.com/gin-gonic/gin"
 )

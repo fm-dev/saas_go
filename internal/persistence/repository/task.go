@@ -5,8 +5,8 @@ import (
 	"database/sql"
 	"errors"
 
-	"go-clean-api/internal/domain/entity"
-	domainerrors "go-clean-api/internal/domain/errors"
+	"saas-go/internal/domain/entity"
+	domainerrors "saas-go/internal/domain/errors"
 )
 
 type Task struct {

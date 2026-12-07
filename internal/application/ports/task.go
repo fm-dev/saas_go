@@ -3,7 +3,7 @@ package ports
 import (
 	"context"
 
-	"go-clean-api/internal/domain/entity"
+	"saas-go/internal/domain/entity"
 )
 
 type TaskRepository interface {
