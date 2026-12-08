@@ -1,0 +1,67 @@
+package repository
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"strings"
+	"time"
+
+	"saas-go/internal/application/dto"
+	"saas-go/internal/domain/entity"
+	domainerrors "saas-go/internal/domain/errors"
+	"saas-go/internal/persistence/configuration"
+
+	"gorm.io/gorm"
+)
+
+type User struct {
+	db *gorm.DB
+}
+
+func NewUser(db *gorm.DB) *User {
+	return &User{db: db}
+}
+
+func (r *User) Create(ctx context.Context, user entity.User) (dto.UserSummary, error) {
+	model := configuration.UserModel(user)
+	model.Role = "user"
+	model.IsActive = true
+	// The existing NOT NULL lastLogin_at column uses this sentinel until first login.
+	model.LastLoginAt = time.Date(1000, time.January, 1, 0, 0, 0, 0, time.UTC)
+	err := r.db.WithContext(ctx).
+		Select("Username", "FullName", "Email", "PasswordHash", "Role", "IsActive", "LastLoginAt").
+		Create(&model).Error
+	if errors.Is(err, gorm.ErrDuplicatedKey) {
+		return dto.UserSummary{}, domainerrors.ErrUserExists
+	}
+	if err != nil {
+		return dto.UserSummary{}, err
+	}
+	return dto.UserSummary{ID: model.ID, Username: model.Username, FullName: model.FullName}, nil
+}
+
+func (r *User) List(ctx context.Context, input dto.UserListInput) (dto.UserListResult, error) {
+	offset := (input.Page - 1) * input.PageSize
+	result := dto.UserListResult{Items: make([]dto.UserListItem, 0)}
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		query := tx.Model(&configuration.UserModel{})
+		if input.Status != nil {
+			query = query.Where("is_active = ?", *input.Status)
+		}
+		if filter := strings.TrimSpace(input.Filter); filter != "" {
+			escaped := strings.NewReplacer("!", "!!", "%", "!%", "_", "!_").Replace(filter)
+			pattern := "%" + escaped + "%"
+			query = query.Where("(username LIKE ? ESCAPE '!' OR email LIKE ? ESCAPE '!')", pattern, pattern)
+		}
+		if err := query.Session(&gorm.Session{}).Count(&result.Total).Error; err != nil {
+			return err
+		}
+		if int64(offset) >= result.Total {
+			return nil
+		}
+		return query.Select("id", "username", "full_name", "created_at", "updated_at").
+			Order("id").Limit(input.PageSize).Offset(offset).Find(&result.Items).Error
+	}, &sql.TxOptions{ReadOnly: true, Isolation: sql.LevelRepeatableRead})
+	return result, err
+}

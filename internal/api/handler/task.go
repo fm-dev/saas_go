@@ -6,9 +6,9 @@ import (
 	"log/slog"
 	"net/http"
 
-	"saas-go/internal/api/request"
-	"saas-go/internal/api/response"
 	"saas-go/internal/application/service"
+	"saas-go/internal/application/service/request"
+	"saas-go/internal/application/service/response"
 	domainerrors "saas-go/internal/domain/errors"
 
 	"github.com/gin-gonic/gin"
@@ -40,7 +40,7 @@ func (h *Task) Create(c *gin.Context) {
 func (h *Task) List(c *gin.Context) {
 	var page request.TaskPage
 	if err := c.ShouldBindQuery(&page); err != nil {
-		response.Error(c, http.StatusBadRequest, "limit must be between 1 and 100 and offset must be non-negative")
+		response.Error(c, http.StatusBadRequest, "INVALID_PAGINATION", "limit must be between 1 and 100 and offset must be non-negative")
 		return
 	}
 	tasks, err := h.service.List(c.Request.Context(), page.Limit, page.Offset)
@@ -100,7 +100,7 @@ func (h *Task) Delete(c *gin.Context) {
 func bindID(c *gin.Context) (int64, bool) {
 	var params request.TaskID
 	if err := c.ShouldBindUri(&params); err != nil {
-		response.Error(c, http.StatusBadRequest, "id must be a positive integer")
+		response.Error(c, http.StatusBadRequest, "INVALID_TASK_ID", "id must be a positive integer")
 		return 0, false
 	}
 	return params.ID, true
@@ -111,9 +111,9 @@ func bindBody(c *gin.Context, body *request.TaskBody) bool {
 	if err := c.ShouldBindJSON(body); err != nil {
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
-			response.Error(c, http.StatusRequestEntityTooLarge, "request body exceeds 1 MiB")
+			response.Error(c, http.StatusRequestEntityTooLarge, "BODY_TOO_LARGE", "request body exceeds 1 MiB")
 		} else {
-			response.Error(c, http.StatusBadRequest, "send a JSON object with a title and an optional boolean completed")
+			response.Error(c, http.StatusBadRequest, "INVALID_TASK_BODY", "send a JSON object with a title and an optional boolean completed")
 		}
 		return false
 	}
@@ -123,11 +123,11 @@ func bindBody(c *gin.Context, body *request.TaskBody) bool {
 func (h *Task) handleError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, domainerrors.ErrInvalidTitle):
-		response.Error(c, http.StatusBadRequest, err.Error())
+		response.Error(c, http.StatusBadRequest, "INVALID_TASK_TITLE", err.Error())
 	case errors.Is(err, domainerrors.ErrNotFound):
-		response.Error(c, http.StatusNotFound, err.Error())
+		response.Error(c, http.StatusNotFound, "TASK_NOT_FOUND", err.Error())
 	default:
 		h.log.Error("task request failed", "route", c.FullPath(), "error", err)
-		response.Error(c, http.StatusInternalServerError, "internal server error")
+		response.Error(c, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", "internal server error")
 	}
 }

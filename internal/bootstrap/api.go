@@ -10,8 +10,11 @@ import (
 	"saas-go/internal/api/handler"
 	"saas-go/internal/api/router"
 	"saas-go/internal/application/service"
+	"saas-go/internal/application/service/mutations"
+	"saas-go/internal/application/service/queries"
 	"saas-go/internal/infrastructure/config"
-	"saas-go/internal/persistence/database"
+	"saas-go/internal/infrastructure/logger"
+	persistencecontext "saas-go/internal/persistence/context"
 	"saas-go/internal/persistence/repository"
 
 	"github.com/gin-gonic/gin"
@@ -24,18 +27,23 @@ func Run(ctx context.Context, log *slog.Logger) error {
 	}
 
 	startup, cancel := context.WithTimeout(ctx, 5*time.Second)
-	db, err := database.OpenMySQL(startup, cfg)
+	dbContext, err := persistencecontext.Open(startup, cfg)
 	cancel()
 	if err != nil {
 		return err
 	}
+	db := dbContext.DB
 	defer db.Close()
 
 	gin.SetMode(cfg.GinMode)
-	tasks := handler.NewTask(service.NewTask(repository.NewTask(db)), log)
+	tasks := handler.NewTask(service.NewTask(repository.NewTask(dbContext.ORM)), log)
+	userRepo := repository.NewUser(dbContext.ORM)
+	users := handler.NewUser(queries.NewUser(userRepo), mutations.NewUser(userRepo), log)
+	accessFiles := logger.NewAccessFiles(cfg.LogSuccessPath, cfg.LogErrorPath)
+	accessLog := handler.AccessLog(accessFiles, log, cfg.ServiceVersion, cfg.ServiceEnvironment)
 	server := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           router.New(tasks, db, log),
+		Handler:           router.New(tasks, users, db, log, accessLog),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      15 * time.Second,

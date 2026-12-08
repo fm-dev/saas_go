@@ -4,7 +4,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	"saas-go/internal/api/response"
+	"saas-go/internal/application/service/response"
 
 	"github.com/gin-gonic/gin"
 )
@@ -14,7 +14,7 @@ func Recovery(log *slog.Logger) gin.HandlerFunc {
 		log.Error("recover HTTP panic", "panic", recovered)
 		c.Abort()
 		if !c.Writer.Written() {
-			response.Error(c, http.StatusInternalServerError, "internal server error")
+			response.Error(c, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", "internal server error")
 		}
 	})
 }

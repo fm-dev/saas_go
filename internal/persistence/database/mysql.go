@@ -19,6 +19,7 @@ func OpenMySQL(ctx context.Context, cfg config.Config) (*sql.DB, error) {
 	driverConfig.Net = "tcp"
 	driverConfig.Addr = net.JoinHostPort(cfg.DBHost, cfg.DBPort)
 	driverConfig.DBName = cfg.DBName
+	driverConfig.ParseTime = true
 	driverConfig.Timeout = 5 * time.Second
 	driverConfig.ReadTimeout = 5 * time.Second
 	driverConfig.WriteTimeout = 5 * time.Second

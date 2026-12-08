@@ -4,18 +4,23 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"runtime"
 
 	"github.com/joho/godotenv"
 )
 
 type Config struct {
-	Addr       string
-	GinMode    string
-	DBHost     string
-	DBPort     string
-	DBName     string
-	DBUser     string
-	DBPassword string
+	Addr               string
+	GinMode            string
+	DBHost             string
+	DBPort             string
+	DBName             string
+	DBUser             string
+	DBPassword         string
+	ServiceVersion     string
+	ServiceEnvironment string
+	LogSuccessPath     string
+	LogErrorPath       string
 }
 
 func Load() (Config, error) {
@@ -23,14 +28,22 @@ func Load() (Config, error) {
 		return Config{}, fmt.Errorf("load .env: %w", err)
 	}
 
+	logRoot := "/var/www/LOGGING/dmove-bed-dlas/Log"
+	if runtime.GOOS == "windows" {
+		logRoot = "D:/LOGGING/dmove-bed-dlas/Log"
+	}
 	cfg := Config{
-		Addr:       envOr("APP_ADDR", "127.0.0.1:8080"),
-		GinMode:    envOr("GIN_MODE", "release"),
-		DBHost:     envOr("DB_HOST", "127.0.0.1"),
-		DBPort:     envOr("DB_PORT", "3306"),
-		DBName:     os.Getenv("DB_NAME"),
-		DBUser:     os.Getenv("DB_USER"),
-		DBPassword: os.Getenv("DB_PASSWORD"),
+		Addr:               envOr("APP_ADDR", "127.0.0.1:8080"),
+		GinMode:            envOr("GIN_MODE", "release"),
+		DBHost:             envOr("DB_HOST", "127.0.0.1"),
+		DBPort:             envOr("DB_PORT", "3306"),
+		DBName:             os.Getenv("DB_NAME"),
+		DBUser:             os.Getenv("DB_USER"),
+		DBPassword:         os.Getenv("DB_PASSWORD"),
+		ServiceVersion:     envOr("SERVICE_VERSION", "1.0.0"),
+		ServiceEnvironment: envOr("SERVICE_ENVIRONMENT", "production"),
+		LogSuccessPath:     envOr("LOG_SUCCESS_PATH", logRoot+"/{Year-Month}/{Day}/Log_success.log"),
+		LogErrorPath:       envOr("LOG_ERROR_PATH", logRoot+"/{Year-Month}/{Day}/Log_error.log"),
 	}
 	if cfg.DBName == "" || cfg.DBUser == "" {
 		return Config{}, errors.New("DB_NAME and DB_USER are required")

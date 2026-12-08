@@ -2,77 +2,61 @@ package repository
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 
 	"saas-go/internal/domain/entity"
 	domainerrors "saas-go/internal/domain/errors"
+
+	"gorm.io/gorm"
 )
 
 type Task struct {
-	db *sql.DB
+	db *gorm.DB
 }
 
-func NewTask(db *sql.DB) *Task {
+func NewTask(db *gorm.DB) *Task {
 	return &Task{db: db}
 }
 
 func (r *Task) Create(ctx context.Context, task entity.Task) (entity.Task, error) {
-	result, err := r.db.ExecContext(ctx, "INSERT INTO tasks (title, completed) VALUES (?, ?)", task.Title, task.Completed)
+	err := r.db.WithContext(ctx).Table("tasks").Select("Title", "Completed").Create(&task).Error
 	if err != nil {
 		return entity.Task{}, err
 	}
-	task.ID, err = result.LastInsertId()
-	return task, err
+	return task, nil
 }
 
 func (r *Task) List(ctx context.Context, limit, offset int) ([]entity.Task, error) {
-	rows, err := r.db.QueryContext(ctx, "SELECT id, title, completed FROM tasks ORDER BY id LIMIT ? OFFSET ?", limit, offset)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
 	tasks := make([]entity.Task, 0)
-	for rows.Next() {
-		var task entity.Task
-		if err := rows.Scan(&task.ID, &task.Title, &task.Completed); err != nil {
-			return nil, err
-		}
-		tasks = append(tasks, task)
-	}
-	return tasks, rows.Err()
+	err := r.db.WithContext(ctx).Table("tasks").Order("id").Limit(limit).Offset(offset).Find(&tasks).Error
+	return tasks, err
 }
 
 func (r *Task) Get(ctx context.Context, id int64) (entity.Task, error) {
 	var task entity.Task
-	err := r.db.QueryRowContext(ctx, "SELECT id, title, completed FROM tasks WHERE id = ?", id).
-		Scan(&task.ID, &task.Title, &task.Completed)
-	if errors.Is(err, sql.ErrNoRows) {
+	err := r.db.WithContext(ctx).Table("tasks").Where("id = ?", id).Take(&task).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return entity.Task{}, domainerrors.ErrNotFound
 	}
 	return task, err
 }
 
 func (r *Task) Update(ctx context.Context, task entity.Task) (entity.Task, error) {
-	result, err := r.db.ExecContext(ctx, "UPDATE tasks SET title = ?, completed = ? WHERE id = ?", task.Title, task.Completed, task.ID)
-	return task, checkAffected(result, err)
+	result := r.db.WithContext(ctx).Table("tasks").Where("id = ?", task.ID).
+		Select("Title", "Completed").Updates(task)
+	return task, checkAffected(result)
 }
 
 func (r *Task) Delete(ctx context.Context, id int64) error {
-	result, err := r.db.ExecContext(ctx, "DELETE FROM tasks WHERE id = ?", id)
-	return checkAffected(result, err)
+	result := r.db.WithContext(ctx).Table("tasks").Where("id = ?", id).Delete(&entity.Task{})
+	return checkAffected(result)
 }
 
-func checkAffected(result sql.Result, err error) error {
-	if err != nil {
-		return err
+func checkAffected(result *gorm.DB) error {
+	if result.Error != nil {
+		return result.Error
 	}
-	count, err := result.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if count == 0 {
+	if result.RowsAffected == 0 {
 		return domainerrors.ErrNotFound
 	}
 	return nil
