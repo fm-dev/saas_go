@@ -1,0 +1,94 @@
+type Query {
+  users(page: Int!, pageSize: Int!, status: Boolean, filter: String): UserPage!
+  userMenus(userId: ID!): [Menu!]!
+  parentMenus: [Menu!]!
+  subMenus(parentMenuId: ID!): [Menu!]!
+}
+
+type Mutation {
+  registerUser(input: RegisterUserInput!): User!
+  createParentMenu(input: CreateMenuInput!): Menu!
+  createSubMenu(parentMenuId: ID!, input: CreateSubMenuInput!): Menu!
+  createRole(input: CreateRoleInput!): Role!
+  grantParentMenu(roleId: ID!, parentMenuId: ID!): RoleParentMenu!
+}
+
+type User {
+  id: ID!
+  username: String!
+  fullName: String!
+}
+
+type UserListItem {
+  id: ID!
+  username: String!
+  fullName: String!
+  createdAt: String!
+  updatedAt: String
+}
+
+type UserPage {
+  items: [UserListItem!]!
+  page: Int!
+  pageSize: Int!
+  """Total matching users as a decimal string."""
+  total: String!
+}
+
+type Menu {
+  id: ID!
+  menuCode: String!
+  menuName: String!
+  icon: String
+  sortOrder: Int!
+  isActive: Boolean!
+  parentMenuId: ID
+  path: String
+  """Nested submenus are populated by userMenus."""
+  subMenus: [Menu!]!
+}
+
+type Role {
+  id: ID!
+  roleCode: String!
+  roleName: String!
+  description: String
+  isActive: Boolean!
+}
+
+type RoleParentMenu {
+  id: ID!
+  roleId: ID!
+  parentMenuId: ID!
+}
+
+input RegisterUserInput {
+  username: String!
+  fullName: String!
+  email: String!
+  password: String!
+}
+
+input CreateMenuInput {
+  menuCode: String!
+  menuName: String!
+  icon: String
+  sortOrder: Int
+  isActive: Boolean
+}
+
+input CreateSubMenuInput {
+  menuCode: String!
+  menuName: String!
+  path: String!
+  icon: String
+  sortOrder: Int
+  isActive: Boolean
+}
+
+input CreateRoleInput {
+  roleCode: String!
+  roleName: String!
+  description: String
+  isActive: Boolean
+}

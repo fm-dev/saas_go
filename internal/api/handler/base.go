@@ -6,7 +6,6 @@ import (
 	"net"
 	"net/http"
 	"regexp"
-	"strings"
 	"time"
 
 	"saas-go/internal/infrastructure/logger"
@@ -38,8 +37,8 @@ func AccessLog(files *logger.AccessFiles, log *slog.Logger, version, environment
 		module := "http"
 		if route := c.FullPath(); route == "/health" {
 			module = "health"
-		} else if route, ok := strings.CutPrefix(route, "/api/v1/"); ok {
-			module, _, _ = strings.Cut(route, "/")
+		} else if route == "/graphql" {
+			module = "graphql"
 		}
 		clientIP, _, _ := net.SplitHostPort(c.Request.RemoteAddr)
 

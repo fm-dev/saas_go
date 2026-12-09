@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"time"
 
+	"saas-go/internal/api/graphqlapi"
 	"saas-go/internal/api/handler"
 	"saas-go/internal/api/router"
 	"saas-go/internal/application/service/mutations"
@@ -36,15 +37,20 @@ func Run(ctx context.Context, log *slog.Logger) error {
 
 	gin.SetMode(cfg.GinMode)
 	userRepo := repository.NewUser(dbContext.ORM)
-	users := handler.NewUser(queries.NewUser(userRepo), mutations.NewUser(userRepo), log)
 	menuRepo := repository.NewMenu(dbContext.ORM)
-	menus := handler.NewMenu(mutations.NewMenu(menuRepo), menuRepo, log)
-	roles := handler.NewRole(mutations.NewRole(repository.NewRole(dbContext.ORM)), log)
+	graphql, err := graphqlapi.New(&graphqlapi.Resolver{
+		UserQueries: queries.NewUser(userRepo), UserMutations: mutations.NewUser(userRepo),
+		MenuQueries: menuRepo, MenuMutations: mutations.NewMenu(menuRepo),
+		RoleMutations: mutations.NewRole(repository.NewRole(dbContext.ORM)), Log: log,
+	})
+	if err != nil {
+		return err
+	}
 	accessFiles := logger.NewAccessFiles(cfg.LogSuccessPath, cfg.LogErrorPath)
 	accessLog := handler.AccessLog(accessFiles, log, cfg.ServiceVersion, cfg.ServiceEnvironment)
 	server := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           router.New(users, menus, roles, db, log, accessLog),
+		Handler:           router.New(graphql, db, log, accessLog),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      15 * time.Second,
