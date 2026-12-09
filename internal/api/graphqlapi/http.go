@@ -16,7 +16,7 @@ var schemaSource string
 
 func New(root *Resolver) (http.Handler, error) {
 	schema, err := gql.ParseSchema(schemaSource, root, gql.UseFieldResolvers(),
-		gql.MaxDepth(12), gql.MaxQueryLength(16<<10), gql.MaxParallelism(8))
+		gql.MaxDepth(15), gql.MaxQueryLength(16<<10), gql.MaxParallelism(8))
 	if err != nil {
 		return nil, fmt.Errorf("initialize GraphQL schema: %w", err)
 	}
