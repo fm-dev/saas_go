@@ -18,4 +18,5 @@ type User struct {
 	DeletedAt    *time.Time
 	DeletedBy    *string
 	LastLoginAt  time.Time
+	RoleID       *uint64
 }

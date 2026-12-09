@@ -1,8 +1,6 @@
 package configuration
 
 import (
-	"reflect"
-	"strings"
 	"time"
 
 	"saas-go/internal/domain/entity"
@@ -27,6 +25,7 @@ type UserModel struct {
 	DeletedAt    *time.Time `db:"deleted_at" ddl:"DATETIME DEFAULT NULL"`
 	DeletedBy    *string    `db:"deleted_by" ddl:"VARCHAR(50) DEFAULT NULL"`
 	LastLoginAt  time.Time  `db:"lastLogin_at" ddl:"DATETIME NOT NULL" gorm:"column:lastLogin_at"`
+	RoleID       *uint64    `db:"role_id" ddl:"BIGINT UNSIGNED DEFAULT NULL"`
 }
 
 // Verify at compile time that the persistence mapping matches the domain entity.
@@ -37,18 +36,8 @@ func (UserModel) TableName() string {
 }
 
 func (UsersConfiguration) CreateTableSQL() string {
-	mapping := reflect.TypeFor[UserModel]()
-	definitions := make([]string, 0, mapping.NumField()+2)
-	for i := range mapping.NumField() {
-		field := mapping.Field(i)
-		definitions = append(definitions, "`"+field.Tag.Get("db")+"` "+field.Tag.Get("ddl"))
-	}
-	definitions = append(definitions,
+	return createTableSQL(UserModel{},
 		"UNIQUE KEY `username` (`username`)",
 		"UNIQUE KEY `email` (`email`)",
 	)
-
-	return "CREATE TABLE IF NOT EXISTS `" + (UserModel{}).TableName() + "` (\n    " +
-		strings.Join(definitions, ",\n    ") +
-		"\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;"
 }

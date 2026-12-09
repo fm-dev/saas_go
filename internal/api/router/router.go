@@ -14,7 +14,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func New(tasks *handler.Task, users *handler.User, db *sql.DB, log *slog.Logger, accessLog gin.HandlerFunc) *gin.Engine {
+func New(users *handler.User, menus *handler.Menu, db *sql.DB, log *slog.Logger, accessLog gin.HandlerFunc) *gin.Engine {
 	router := gin.New()
 	router.HandleMethodNotAllowed = true
 	router.Use(accessLog, middleware.Recovery(log))
@@ -38,10 +38,8 @@ func New(tasks *handler.Task, users *handler.User, db *sql.DB, log *slog.Logger,
 	api := router.Group("/api/v1")
 	api.GET("/users", users.List)
 	api.POST("/users/register", users.Register)
-	api.POST("/tasks", tasks.Create)
-	api.GET("/tasks", tasks.List)
-	api.GET("/tasks/:id", tasks.Get)
-	api.PUT("/tasks/:id", tasks.Update)
-	api.DELETE("/tasks/:id", tasks.Delete)
+	api.GET("/users/:userID/menus", menus.ListForUser)
+	api.POST("/parent-menus", menus.CreateParent)
+	api.POST("/parent-menus/:parentID/sub-menus", menus.CreateSub)
 	return router
 }

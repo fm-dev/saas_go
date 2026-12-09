@@ -15,9 +15,13 @@ import (
 )
 
 type DbContext struct {
-	DB    *sql.DB
-	ORM   *gorm.DB
-	Users configuration.UsersConfiguration
+	DB              *sql.DB
+	ORM             *gorm.DB
+	Users           configuration.UsersConfiguration
+	Roles           configuration.RolesConfiguration
+	ParentMenus     configuration.ParentMenusConfiguration
+	RoleParentMenus configuration.RoleParentMenusConfiguration
+	SubMenus        configuration.SubMenusConfiguration
 }
 
 func Open(ctx context.Context, cfg config.Config) (*DbContext, error) {

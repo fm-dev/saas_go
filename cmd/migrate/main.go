@@ -14,7 +14,7 @@ func main() {
 	if err := run(); err != nil {
 		log.Fatal(err)
 	}
-	log.Print("users migration completed")
+	log.Print("schema migration completed")
 }
 
 func run() error {
@@ -31,8 +31,20 @@ func run() error {
 	}
 	defer dbContext.DB.Close()
 
-	if _, err := dbContext.DB.ExecContext(ctx, dbContext.Users.CreateTableSQL()); err != nil {
-		return fmt.Errorf("create users table: %w", err)
+	tables := []struct {
+		name string
+		sql  string
+	}{
+		{"roles", dbContext.Roles.CreateTableSQL()},
+		{"parent_menus", dbContext.ParentMenus.CreateTableSQL()},
+		{"users", dbContext.Users.CreateTableSQL()},
+		{"role_parent_menus", dbContext.RoleParentMenus.CreateTableSQL()},
+		{"sub_menus", dbContext.SubMenus.CreateTableSQL()},
+	}
+	for _, table := range tables {
+		if _, err := dbContext.DB.ExecContext(ctx, table.sql); err != nil {
+			return fmt.Errorf("create %s table: %w", table.name, err)
+		}
 	}
 	return nil
 }

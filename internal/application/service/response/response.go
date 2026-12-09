@@ -3,8 +3,6 @@ package response
 import (
 	"net/http"
 
-	"saas-go/internal/domain/entity"
-
 	"github.com/gin-gonic/gin"
 )
 
@@ -20,16 +18,6 @@ type Pagination struct {
 	Page     int   `json:"page"`
 	PageSize int   `json:"pageSize"`
 	Total    int64 `json:"total"`
-}
-
-type Task struct {
-	ID        int64  `json:"id"`
-	Title     string `json:"title"`
-	Completed bool   `json:"completed"`
-}
-
-func FromTask(task entity.Task) Task {
-	return Task{ID: task.ID, Title: task.Title, Completed: task.Completed}
 }
 
 func Data(c *gin.Context, status int, data any) {

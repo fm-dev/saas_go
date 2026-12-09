@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"runtime"
+	"strconv"
 
 	"github.com/joho/godotenv"
 )
@@ -17,6 +18,7 @@ type Config struct {
 	DBName             string
 	DBUser             string
 	DBPassword         string
+	DBTLS              bool
 	ServiceVersion     string
 	ServiceEnvironment string
 	LogSuccessPath     string
@@ -32,6 +34,10 @@ func Load() (Config, error) {
 	if runtime.GOOS == "windows" {
 		logRoot = "D:/LOGGING/dmove-bed-dlas/Log"
 	}
+	dbTLS, err := strconv.ParseBool(envOr("DB_TLS", "false"))
+	if err != nil {
+		return Config{}, errors.New("DB_TLS must be a boolean")
+	}
 	cfg := Config{
 		Addr:               envOr("APP_ADDR", "127.0.0.1:8080"),
 		GinMode:            envOr("GIN_MODE", "release"),
@@ -40,6 +46,7 @@ func Load() (Config, error) {
 		DBName:             os.Getenv("DB_NAME"),
 		DBUser:             os.Getenv("DB_USER"),
 		DBPassword:         os.Getenv("DB_PASSWORD"),
+		DBTLS:              dbTLS,
 		ServiceVersion:     envOr("SERVICE_VERSION", "1.0.0"),
 		ServiceEnvironment: envOr("SERVICE_ENVIRONMENT", "production"),
 		LogSuccessPath:     envOr("LOG_SUCCESS_PATH", logRoot+"/{Year-Month}/{Day}/Log_success.log"),

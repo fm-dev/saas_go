@@ -9,7 +9,6 @@ import (
 
 	"saas-go/internal/api/handler"
 	"saas-go/internal/api/router"
-	"saas-go/internal/application/service"
 	"saas-go/internal/application/service/mutations"
 	"saas-go/internal/application/service/queries"
 	"saas-go/internal/infrastructure/config"
@@ -36,14 +35,15 @@ func Run(ctx context.Context, log *slog.Logger) error {
 	defer db.Close()
 
 	gin.SetMode(cfg.GinMode)
-	tasks := handler.NewTask(service.NewTask(repository.NewTask(dbContext.ORM)), log)
 	userRepo := repository.NewUser(dbContext.ORM)
 	users := handler.NewUser(queries.NewUser(userRepo), mutations.NewUser(userRepo), log)
+	menuRepo := repository.NewMenu(dbContext.ORM)
+	menus := handler.NewMenu(mutations.NewMenu(menuRepo), menuRepo, log)
 	accessFiles := logger.NewAccessFiles(cfg.LogSuccessPath, cfg.LogErrorPath)
 	accessLog := handler.AccessLog(accessFiles, log, cfg.ServiceVersion, cfg.ServiceEnvironment)
 	server := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           router.New(tasks, users, db, log, accessLog),
+		Handler:           router.New(users, menus, db, log, accessLog),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      15 * time.Second,
