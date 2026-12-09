@@ -17,6 +17,7 @@ var (
 	ErrInvalidFullName    = errors.New("full_name must contain 1 to 150 characters")
 	ErrInvalidEmail       = errors.New("email must be a valid email address up to 150 characters")
 	ErrInvalidPassword    = errors.New("password must contain at least 8 characters and at most 72 bytes")
+	ErrInvalidCredentials = errors.New("invalid username or password")
 	ErrUserExists         = errors.New("username or email already registered")
 	ErrUserNotFound       = errors.New("user not found")
 	ErrInvalidMenuFields  = errors.New("menu_code must contain 1 to 50 characters and menu_name must contain 1 to 100 characters")

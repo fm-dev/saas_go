@@ -149,6 +149,11 @@ func (r *Resolver) SubMenus(ctx context.Context, args struct{ ParentMenuID gql.I
 	return mapMenus(rows), nil
 }
 
+func (r *Resolver) Login(ctx context.Context, args struct{ Input dto.LoginInput }) (user, error) {
+	result, err := r.UserMutations.Login(ctx, args.Input)
+	return mapUser(result), r.resolveError(ctx, "login", err)
+}
+
 func (r *Resolver) RegisterUser(ctx context.Context, args struct{ Input dto.RegisterUserInput }) (user, error) {
 	result, err := r.UserMutations.Register(ctx, args.Input)
 	return mapUser(result), r.resolveError(ctx, "registerUser", err)
@@ -277,6 +282,8 @@ func (r *Resolver) resolveError(ctx context.Context, operation string, err error
 		return nil
 	}
 	switch {
+	case errors.Is(err, domainerrors.ErrInvalidCredentials):
+		return apiError{Message: err.Error(), Code: "UNAUTHENTICATED"}
 	case errors.Is(err, domainerrors.ErrInvalidUsername), errors.Is(err, domainerrors.ErrInvalidFullName),
 		errors.Is(err, domainerrors.ErrInvalidEmail), errors.Is(err, domainerrors.ErrInvalidPassword),
 		errors.Is(err, domainerrors.ErrInvalidMenuFields), errors.Is(err, domainerrors.ErrInvalidMenuIcon),

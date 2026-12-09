@@ -27,6 +27,42 @@ func NewUser(db *gorm.DB) *User {
 	return &User{db: db}
 }
 
+func (r *User) FindActiveCredentials(ctx context.Context, username string) (dto.UserCredentials, error) {
+	var credentials dto.UserCredentials
+	err := r.db.WithContext(ctx).Model(&configuration.UserModel{}).
+		Select("id", "password_hash").
+		Where("username = ? AND is_active = ? AND deleted_at IS NULL", username, true).
+		Take(&credentials).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return dto.UserCredentials{}, domainerrors.ErrInvalidCredentials
+	}
+	return credentials, err
+}
+
+func (r *User) RecordLogin(ctx context.Context, credentials dto.UserCredentials) (dto.UserSummary, error) {
+	var result dto.UserSummary
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var model configuration.UserModel
+		err := tx.Select("id", "password_hash").Clauses(clause.Locking{Strength: "UPDATE"}).
+			Take(&model, "id = ? AND is_active = ? AND deleted_at IS NULL", credentials.ID, true).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return domainerrors.ErrInvalidCredentials
+		}
+		if err != nil {
+			return err
+		}
+		if model.PasswordHash != credentials.PasswordHash {
+			return domainerrors.ErrInvalidCredentials
+		}
+		if err := tx.Model(&model).UpdateColumn("lastLogin_at", time.Now().UTC()).Error; err != nil {
+			return err
+		}
+		return tx.Model(&configuration.UserModel{}).Select(userSummaryColumns).Joins(userRoleJoin).
+			Where("users.id = ?", model.ID).Take(&result).Error
+	})
+	return result, err
+}
+
 func (r *User) Create(ctx context.Context, user entity.User) (dto.UserSummary, error) {
 	model := configuration.UserModel(user)
 	model.Role = "user"

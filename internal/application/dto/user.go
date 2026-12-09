@@ -20,6 +20,16 @@ type UserListResult struct {
 	Total int64
 }
 
+type LoginInput struct {
+	Username string
+	Password string
+}
+
+type UserCredentials struct {
+	ID           uint64
+	PasswordHash string
+}
+
 type RegisterUserInput struct {
 	Username string
 	FullName string

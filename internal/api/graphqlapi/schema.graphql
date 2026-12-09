@@ -7,6 +7,7 @@ type Query {
 }
 
 type Mutation {
+  login(input: LoginInput!): User!
   registerUser(input: RegisterUserInput!): User!
   updateUserRole(userId: ID!, roleCode: String!): User!
   createParentMenu(input: CreateMenuInput!): Menu!
@@ -64,6 +65,11 @@ type RoleParentMenu {
   id: ID!
   roleId: ID!
   parentMenuId: ID!
+}
+
+input LoginInput {
+  username: String!
+  password: String!
 }
 
 input RegisterUserInput {
