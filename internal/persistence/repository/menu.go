@@ -68,7 +68,7 @@ func (r *Menu) ListForUser(ctx context.Context, userID uint64) ([]dto.ParentMenu
 			menus[i].SubMenus = append(menus[i].SubMenus, byParent[menus[i].ID]...)
 		}
 		return nil
-	}, &sql.TxOptions{ReadOnly: true, Isolation: sql.LevelRepeatableRead})
+	}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead})
 	return menus, err
 }
 
