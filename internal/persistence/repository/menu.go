@@ -22,6 +22,33 @@ func NewMenu(db *gorm.DB) *Menu {
 	return &Menu{db: db}
 }
 
+func (r *Menu) ListParents(ctx context.Context) ([]dto.MenuResult, error) {
+	menus := make([]dto.MenuResult, 0)
+	err := r.db.WithContext(ctx).Model(&configuration.ParentMenuModel{}).
+		Select("id", "menu_code", "menu_name", "icon", "sort_order", "is_active").
+		Order("sort_order, id").Find(&menus).Error
+	return menus, err
+}
+
+func (r *Menu) ListSubs(ctx context.Context, parentID uint64) ([]dto.MenuResult, error) {
+	menus := make([]dto.MenuResult, 0)
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var parent configuration.ParentMenuModel
+		err := tx.Select("id").Take(&parent, "id = ?", parentID).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return domainerrors.ErrParentMenuNotFound
+		}
+		if err != nil {
+			return err
+		}
+		return tx.Model(&configuration.SubMenuModel{}).
+			Select("id", "parent_menu_id", "menu_code", "menu_name", "path", "icon", "sort_order", "is_active").
+			Where("parent_menu_id = ?", parentID).
+			Order("sort_order, id").Find(&menus).Error
+	}, &sql.TxOptions{ReadOnly: true, Isolation: sql.LevelRepeatableRead})
+	return menus, err
+}
+
 func (r *Menu) ListForUser(ctx context.Context, userID uint64) ([]dto.ParentMenuResult, error) {
 	menus := make([]dto.ParentMenuResult, 0)
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {

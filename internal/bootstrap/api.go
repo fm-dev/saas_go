@@ -39,11 +39,12 @@ func Run(ctx context.Context, log *slog.Logger) error {
 	users := handler.NewUser(queries.NewUser(userRepo), mutations.NewUser(userRepo), log)
 	menuRepo := repository.NewMenu(dbContext.ORM)
 	menus := handler.NewMenu(mutations.NewMenu(menuRepo), menuRepo, log)
+	roles := handler.NewRole(mutations.NewRole(repository.NewRole(dbContext.ORM)), log)
 	accessFiles := logger.NewAccessFiles(cfg.LogSuccessPath, cfg.LogErrorPath)
 	accessLog := handler.AccessLog(accessFiles, log, cfg.ServiceVersion, cfg.ServiceEnvironment)
 	server := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           router.New(users, menus, db, log, accessLog),
+		Handler:           router.New(users, menus, roles, db, log, accessLog),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      15 * time.Second,

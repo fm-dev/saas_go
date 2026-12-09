@@ -9,6 +9,8 @@ import (
 
 type MenuQueries interface {
 	ListForUser(ctx context.Context, userID uint64) ([]dto.ParentMenuResult, error)
+	ListParents(ctx context.Context) ([]dto.MenuResult, error)
+	ListSubs(ctx context.Context, parentID uint64) ([]dto.MenuResult, error)
 }
 
 type MenuMutations interface {

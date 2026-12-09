@@ -3,6 +3,15 @@ package errors
 import "errors"
 
 var (
+	ErrInvalidRoleFields      = errors.New("role_code must contain 1 to 50 characters and role_name must contain 1 to 100 characters")
+	ErrInvalidRoleDescription = errors.New("description must contain at most 255 characters")
+	ErrInvalidRoleGrant       = errors.New("role_id and parent_menu_id must be positive integers")
+	ErrRoleCodeExists         = errors.New("role_code already exists")
+	ErrRoleNotFound           = errors.New("role not found")
+	ErrRoleGrantExists        = errors.New("role already has access to this parent menu")
+)
+
+var (
 	ErrInvalidUsername    = errors.New("username must contain 3 to 50 letters, digits, underscores, dots, or hyphens")
 	ErrInvalidFullName    = errors.New("full_name must contain 1 to 150 characters")
 	ErrInvalidEmail       = errors.New("email must be a valid email address up to 150 characters")

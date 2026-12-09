@@ -49,7 +49,26 @@ belum ada.
 | GET | `/api/v1/users/{userID}/menus` | 200 dan menu aktif untuk role user, beserta `sub_menus` |
 | POST | `/api/v1/users/register` | 201 dan ringkasan user yang dibuat |
 | POST | `/api/v1/parent-menus` | 201 dan parent menu yang dibuat |
+| GET | `/api/v1/parent-menus` | 200 dan daftar parent menu aktif maupun nonaktif |
 | POST | `/api/v1/parent-menus/{parentID}/sub-menus` | 201 dan submenu yang dibuat |
+| GET | `/api/v1/parent-menus/{parentID}/sub-menus` | 200 dan daftar submenu untuk parent tersebut |
+| POST | `/api/v1/roles` | 201 dan role yang dibuat |
+| POST | `/api/v1/role-parent-menus` | 201 dan akses parent menu yang diberikan ke role |
+
+Contoh body pembuatan role
+
+```json
+{"role_code":"manager","role_name":"Manager","description":"Akses menu manajemen"}
+```
+
+Contoh body pemberian akses parent menu. Gunakan ID role dan parent menu yang sudah ada.
+
+```json
+{"role_id":2,"parent_menu_id":7}
+```
+
+Role atau parent menu yang tidak ditemukan menghasilkan 404. Kode role atau pasangan
+role dan parent menu yang sudah ada menghasilkan 409.
 
 Contoh body parent menu
 
