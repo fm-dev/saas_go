@@ -62,6 +62,6 @@ func (r *User) List(ctx context.Context, input dto.UserListInput) (dto.UserListR
 		}
 		return query.Select("id", "username", "full_name", "created_at", "updated_at").
 			Order("id").Limit(input.PageSize).Offset(offset).Find(&result.Items).Error
-	}, &sql.TxOptions{ReadOnly: true, Isolation: sql.LevelRepeatableRead})
+	}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead})
 	return result, err
 }
