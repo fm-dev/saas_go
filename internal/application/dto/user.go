@@ -31,4 +31,5 @@ type UserSummary struct {
 	ID       uint64
 	Username string
 	FullName string
+	RoleCode *string
 }

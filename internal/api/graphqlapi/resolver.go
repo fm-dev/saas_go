@@ -17,18 +17,20 @@ import (
 )
 
 type Resolver struct {
-	UserQueries   ports.UserQueries
-	UserMutations ports.UserMutations
-	MenuQueries   ports.MenuQueries
-	MenuMutations ports.MenuMutations
-	RoleMutations ports.RoleMutations
-	Log           *slog.Logger
+	UserQueries        ports.UserQueries
+	UserMutations      ports.UserMutations
+	MenuQueries        ports.MenuQueries
+	MenuMutations      ports.MenuMutations
+	RoleMutations      ports.RoleMutations
+	Log                *slog.Logger
+	UserRoleAdminToken string
 }
 
 type user struct {
 	ID       gql.ID
 	Username string
 	FullName string
+	RoleCode *string
 }
 
 type userListItem struct {
@@ -68,6 +70,15 @@ type roleParentMenu struct {
 	ID           gql.ID
 	RoleID       gql.ID
 	ParentMenuID gql.ID
+}
+
+func (r *Resolver) User(ctx context.Context, args struct{ ID gql.ID }) (user, error) {
+	id, err := parseID(args.ID, "id")
+	if err != nil {
+		return user{}, err
+	}
+	result, err := r.UserQueries.GetByID(ctx, id)
+	return mapUser(result), r.resolveError(ctx, "user", err)
 }
 
 func (r *Resolver) Users(ctx context.Context, args struct {
@@ -144,6 +155,21 @@ func (r *Resolver) RegisterUser(ctx context.Context, args struct{ Input dto.Regi
 	return mapUser(result), r.resolveError(ctx, "registerUser", err)
 }
 
+func (r *Resolver) UpdateUserRole(ctx context.Context, args struct {
+	UserID   gql.ID
+	RoleCode string
+}) (user, error) {
+	if allowed, _ := ctx.Value(roleAdminContextKey{}).(bool); !allowed {
+		return user{}, apiError{Message: "admin authorization is required to change user roles", Code: "FORBIDDEN"}
+	}
+	id, err := parseID(args.UserID, "userId")
+	if err != nil {
+		return user{}, err
+	}
+	result, err := r.UserMutations.UpdateRole(ctx, id, args.RoleCode)
+	return mapUser(result), r.resolveError(ctx, "updateUserRole", err)
+}
+
 type menuInput struct {
 	MenuCode  string
 	MenuName  string
@@ -205,7 +231,7 @@ func (r *Resolver) GrantParentMenu(ctx context.Context, args struct{ RoleID, Par
 }
 
 func mapUser(row dto.UserSummary) user {
-	return user{ID: toID(row.ID), Username: row.Username, FullName: row.FullName}
+	return user{ID: toID(row.ID), Username: row.Username, FullName: row.FullName, RoleCode: row.RoleCode}
 }
 
 func mapMenus(rows []dto.MenuResult) []menu {
@@ -259,7 +285,8 @@ func (r *Resolver) resolveError(ctx context.Context, operation string, err error
 		errors.Is(err, domainerrors.ErrInvalidEmail), errors.Is(err, domainerrors.ErrInvalidPassword),
 		errors.Is(err, domainerrors.ErrInvalidMenuFields), errors.Is(err, domainerrors.ErrInvalidMenuIcon),
 		errors.Is(err, domainerrors.ErrInvalidMenuPath), errors.Is(err, domainerrors.ErrInvalidRoleFields),
-		errors.Is(err, domainerrors.ErrInvalidRoleDescription), errors.Is(err, domainerrors.ErrInvalidRoleGrant):
+		errors.Is(err, domainerrors.ErrInvalidRoleDescription), errors.Is(err, domainerrors.ErrInvalidRoleGrant),
+		errors.Is(err, domainerrors.ErrInvalidRoleCode):
 		return apiError{Message: err.Error(), Code: "BAD_USER_INPUT"}
 	case errors.Is(err, domainerrors.ErrUserExists):
 		return apiError{Message: err.Error(), Code: "USER_ALREADY_EXISTS"}
@@ -269,7 +296,7 @@ func (r *Resolver) resolveError(ctx context.Context, operation string, err error
 		return apiError{Message: err.Error(), Code: "ROLE_CODE_EXISTS"}
 	case errors.Is(err, domainerrors.ErrRoleGrantExists):
 		return apiError{Message: err.Error(), Code: "ROLE_GRANT_EXISTS"}
-	case errors.Is(err, domainerrors.ErrMenuUserNotFound):
+	case errors.Is(err, domainerrors.ErrMenuUserNotFound), errors.Is(err, domainerrors.ErrUserNotFound):
 		return apiError{Message: err.Error(), Code: "USER_NOT_FOUND"}
 	case errors.Is(err, domainerrors.ErrParentMenuNotFound):
 		return apiError{Message: err.Error(), Code: "PARENT_MENU_NOT_FOUND"}

@@ -48,6 +48,7 @@ Endpoint `GET /health` memeriksa koneksi MySQL untuk probe layanan.
 | Query | Hasil |
 | --- | --- |
 | `users(page: Int!, pageSize: Int!, status: Boolean, filter: String)` | Daftar user dengan pagination |
+| `user(id: ID!)` | Detail user dan kode role |
 | `userMenus(userId: ID!)` | Parent menu dan submenu aktif berdasarkan role user |
 | `parentMenus` | Daftar parent menu aktif dan nonaktif |
 | `subMenus(parentMenuId: ID!)` | Daftar submenu aktif dan nonaktif untuk parent yang dipilih |
@@ -55,6 +56,7 @@ Endpoint `GET /health` memeriksa koneksi MySQL untuk probe layanan.
 | Mutation | Fungsi |
 | --- | --- |
 | `registerUser(input: RegisterUserInput!)` | Registrasi user |
+| `updateUserRole(userId: ID!, roleCode: String!)` | Tetapkan role aktif untuk user berdasarkan kode role |
 | `createParentMenu(input: CreateMenuInput!)` | Buat parent menu |
 | `createSubMenu(parentMenuId: ID!, input: CreateSubMenuInput!)` | Buat submenu |
 | `createRole(input: CreateRoleInput!)` | Buat role |
@@ -73,6 +75,24 @@ Contoh body JSON untuk menu user
   "variables": { "userId": "7" }
 }
 ```
+
+Contoh melihat detail user dan mengganti role berdasarkan kode
+
+```graphql
+query UserDetail {
+  user(id: "7") { id username fullName roleCode }
+}
+
+mutation ChangeRole {
+  updateUserRole(userId: "7", roleCode: "manager") { id username roleCode }
+}
+```
+
+Untuk `updateUserRole`, set `USER_ROLE_ADMIN_TOKEN` di environment server
+dan kirim header `Authorization: Bearer <token>` dari klien administratif.
+Simpan token di server atau klien administratif dan hindari menaruhnya dalam
+kode frontend. Mutation mengembalikan `FORBIDDEN` jika token belum diatur
+atau tidak cocok. Role yang dipilih harus sudah ada dan aktif.
 
 Contoh mutation untuk dijalankan satu per satu. Gunakan ID dari respons
 pembuatan parent menu dan role untuk operasi berikutnya.

@@ -13,7 +13,11 @@ import (
 	"saas-go/internal/persistence/configuration"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
+
+const userSummaryColumns = "users.id, users.username, users.full_name, CASE WHEN users.role_id IS NULL THEN users.role ELSE roles.role_code END AS role_code"
+const userRoleJoin = "LEFT JOIN roles ON roles.id = users.role_id"
 
 type User struct {
 	db *gorm.DB
@@ -38,7 +42,50 @@ func (r *User) Create(ctx context.Context, user entity.User) (dto.UserSummary, e
 	if err != nil {
 		return dto.UserSummary{}, err
 	}
-	return dto.UserSummary{ID: model.ID, Username: model.Username, FullName: model.FullName}, nil
+	return dto.UserSummary{ID: model.ID, Username: model.Username, FullName: model.FullName, RoleCode: &model.Role}, nil
+}
+
+func (r *User) GetByID(ctx context.Context, id uint64) (dto.UserSummary, error) {
+	var user dto.UserSummary
+	err := r.db.WithContext(ctx).Model(&configuration.UserModel{}).
+		Select(userSummaryColumns).Joins(userRoleJoin).
+		Where("users.id = ? AND users.deleted_at IS NULL", id).Take(&user).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return dto.UserSummary{}, domainerrors.ErrUserNotFound
+	}
+	return user, err
+}
+
+func (r *User) UpdateRole(ctx context.Context, id uint64, roleCode string) (dto.UserSummary, error) {
+	var result dto.UserSummary
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		lock := clause.Locking{Strength: "UPDATE"}
+		var role configuration.RoleModel
+		err := tx.Select("id", "role_code").Clauses(lock).
+			Take(&role, "role_code = ? AND is_active = ?", roleCode, true).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return domainerrors.ErrRoleNotFound
+		}
+		if err != nil {
+			return err
+		}
+
+		var user configuration.UserModel
+		err = tx.Select("id", "username", "full_name").Clauses(lock).
+			Take(&user, "id = ? AND deleted_at IS NULL", id).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return domainerrors.ErrUserNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if err := tx.Model(&user).Update("role_id", role.ID).Error; err != nil {
+			return err
+		}
+		result = dto.UserSummary{ID: user.ID, Username: user.Username, FullName: user.FullName, RoleCode: &role.RoleCode}
+		return nil
+	})
+	return result, err
 }
 
 func (r *User) List(ctx context.Context, input dto.UserListInput) (dto.UserListResult, error) {
@@ -60,8 +107,8 @@ func (r *User) List(ctx context.Context, input dto.UserListInput) (dto.UserListR
 		if int64(offset) >= result.Total {
 			return nil
 		}
-		return query.Select("id", "username", "full_name", "created_at", "updated_at").
-			Order("id").Limit(input.PageSize).Offset(offset).Find(&result.Items).Error
+		return query.Select(userSummaryColumns + ", users.created_at, users.updated_at").Joins(userRoleJoin).
+			Order("users.id").Limit(input.PageSize).Offset(offset).Find(&result.Items).Error
 	}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead})
 	return result, err
 }

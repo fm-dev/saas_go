@@ -1,4 +1,5 @@
 type Query {
+  user(id: ID!): User!
   users(page: Int!, pageSize: Int!, status: Boolean, filter: String): UserPage!
   userMenus(userId: ID!): [Menu!]!
   parentMenus: [Menu!]!
@@ -7,6 +8,7 @@ type Query {
 
 type Mutation {
   registerUser(input: RegisterUserInput!): User!
+  updateUserRole(userId: ID!, roleCode: String!): User!
   createParentMenu(input: CreateMenuInput!): Menu!
   createSubMenu(parentMenuId: ID!, input: CreateSubMenuInput!): Menu!
   createRole(input: CreateRoleInput!): Role!
@@ -17,12 +19,14 @@ type User {
   id: ID!
   username: String!
   fullName: String!
+  roleCode: String
 }
 
 type UserListItem {
   id: ID!
   username: String!
   fullName: String!
+  roleCode: String
   createdAt: String!
   updatedAt: String
 }

@@ -25,6 +25,14 @@ func NewUser(repo ports.UserWriteRepository) *User {
 	return &User{repo: repo}
 }
 
+func (s *User) UpdateRole(ctx context.Context, id uint64, roleCode string) (dto.UserSummary, error) {
+	code := strings.TrimSpace(roleCode)
+	if code == "" || utf8.RuneCountInString(code) > 50 {
+		return dto.UserSummary{}, domainerrors.ErrInvalidRoleCode
+	}
+	return s.repo.UpdateRole(ctx, id, code)
+}
+
 func (s *User) Register(ctx context.Context, input dto.RegisterUserInput) (dto.UserSummary, error) {
 	username := strings.TrimSpace(input.Username)
 	if !usernamePattern.MatchString(username) {
