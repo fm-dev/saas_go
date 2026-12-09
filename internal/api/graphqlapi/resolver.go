@@ -17,13 +17,12 @@ import (
 )
 
 type Resolver struct {
-	UserQueries        ports.UserQueries
-	UserMutations      ports.UserMutations
-	MenuQueries        ports.MenuQueries
-	MenuMutations      ports.MenuMutations
-	RoleMutations      ports.RoleMutations
-	Log                *slog.Logger
-	UserRoleAdminToken string
+	UserQueries   ports.UserQueries
+	UserMutations ports.UserMutations
+	MenuQueries   ports.MenuQueries
+	MenuMutations ports.MenuMutations
+	RoleMutations ports.RoleMutations
+	Log           *slog.Logger
 }
 
 type user struct {
@@ -159,9 +158,6 @@ func (r *Resolver) UpdateUserRole(ctx context.Context, args struct {
 	UserID   gql.ID
 	RoleCode string
 }) (user, error) {
-	if allowed, _ := ctx.Value(roleAdminContextKey{}).(bool); !allowed {
-		return user{}, apiError{Message: "admin authorization is required to change user roles", Code: "FORBIDDEN"}
-	}
 	id, err := parseID(args.UserID, "userId")
 	if err != nil {
 		return user{}, err

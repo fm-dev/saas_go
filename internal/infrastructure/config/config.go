@@ -23,7 +23,6 @@ type Config struct {
 	ServiceEnvironment string
 	LogSuccessPath     string
 	LogErrorPath       string
-	UserRoleAdminToken string
 }
 
 func Load() (Config, error) {
@@ -52,7 +51,6 @@ func Load() (Config, error) {
 		ServiceEnvironment: envOr("SERVICE_ENVIRONMENT", "production"),
 		LogSuccessPath:     envOr("LOG_SUCCESS_PATH", logRoot+"/{Year-Month}/{Day}/Log_success.log"),
 		LogErrorPath:       envOr("LOG_ERROR_PATH", logRoot+"/{Year-Month}/{Day}/Log_error.log"),
-		UserRoleAdminToken: os.Getenv("USER_ROLE_ADMIN_TOKEN"),
 	}
 	if cfg.DBName == "" || cfg.DBUser == "" {
 		return Config{}, errors.New("DB_NAME and DB_USER are required")

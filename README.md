@@ -88,11 +88,8 @@ mutation ChangeRole {
 }
 ```
 
-Untuk `updateUserRole`, set `USER_ROLE_ADMIN_TOKEN` di environment server
-dan kirim header `Authorization: Bearer <token>` dari klien administratif.
-Simpan token di server atau klien administratif dan hindari menaruhnya dalam
-kode frontend. Mutation mengembalikan `FORBIDDEN` jika token belum diatur
-atau tidak cocok. Role yang dipilih harus sudah ada dan aktif.
+`updateUserRole` dapat dipanggil tanpa header `Authorization`. Role yang
+dipilih harus sudah ada dan aktif.
 
 Contoh mutation untuk dijalankan satu per satu. Gunakan ID dari respons
 pembuatan parent menu dan role untuk operasi berikutnya.

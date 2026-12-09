@@ -1,23 +1,18 @@
 package graphqlapi
 
 import (
-	"context"
-	"crypto/subtle"
 	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
-	"strings"
 
 	gql "github.com/graph-gophers/graphql-go"
 )
 
 //go:embed schema.graphql
 var schemaSource string
-
-type roleAdminContextKey struct{}
 
 func New(root *Resolver) (http.Handler, error) {
 	schema, err := gql.ParseSchema(schemaSource, root, gql.UseFieldResolvers(),
@@ -42,13 +37,7 @@ func New(root *Resolver) (http.Handler, error) {
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		ctx := r.Context()
-		scheme, token, ok := strings.Cut(r.Header.Get("Authorization"), " ")
-		if root.UserRoleAdminToken != "" && ok && strings.EqualFold(scheme, "Bearer") &&
-			subtle.ConstantTimeCompare([]byte(token), []byte(root.UserRoleAdminToken)) == 1 {
-			ctx = context.WithValue(ctx, roleAdminContextKey{}, true)
-		}
-		result := schema.Exec(ctx, input.Query, input.OperationName, input.Variables)
+		result := schema.Exec(r.Context(), input.Query, input.OperationName, input.Variables)
 		if err := json.NewEncoder(w).Encode(result); err != nil {
 			root.Log.ErrorContext(r.Context(), "write GraphQL response", "error", err)
 		}

@@ -42,7 +42,6 @@ func Run(ctx context.Context, log *slog.Logger) error {
 		UserQueries: queries.NewUser(userRepo), UserMutations: mutations.NewUser(userRepo),
 		MenuQueries: menuRepo, MenuMutations: mutations.NewMenu(menuRepo),
 		RoleMutations: mutations.NewRole(repository.NewRole(dbContext.ORM)), Log: log,
-		UserRoleAdminToken: cfg.UserRoleAdminToken,
 	})
 	if err != nil {
 		return err
