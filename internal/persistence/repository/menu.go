@@ -45,7 +45,7 @@ func (r *Menu) ListSubs(ctx context.Context, parentID uint64) ([]dto.MenuResult,
 			Select("id", "parent_menu_id", "menu_code", "menu_name", "path", "icon", "sort_order", "is_active").
 			Where("parent_menu_id = ?", parentID).
 			Order("sort_order, id").Find(&menus).Error
-	}, &sql.TxOptions{ReadOnly: true, Isolation: sql.LevelRepeatableRead})
+	}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead})
 	return menus, err
 }
 
